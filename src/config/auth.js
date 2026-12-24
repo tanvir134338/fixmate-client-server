@@ -9,6 +9,12 @@ const client = new MongoClient(process.env.MONGODB_URI);
 
 const db = client.db("fixmate_db");
 
+const isProduction = process.env.NODE_ENV === "production";
+
+const frontendURL = isProduction
+  ? "https://fixmate-client-flax.vercel.app"
+  : "http://localhost:3000";
+
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
@@ -16,15 +22,15 @@ export const auth = betterAuth({
 
   secret: process.env.BETTER_AUTH_SECRET,
 
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: isProduction ? frontendURL : process.env.BETTER_AUTH_URL,
 
-  trustedOrigins: [process.env.CLIENT_URL],
+  trustedOrigins: [frontendURL, process.env.CLIENT_URL].filter(Boolean),
 
-  // Cross-site Cookie Configuration
+  // First-party Cookie Configuration
   advanced: {
     defaultCookieAttributes: {
-      sameSite: "none",
-      secure: true,
+      sameSite: "lax",
+      secure: isProduction,
       httpOnly: true,
     },
   },
