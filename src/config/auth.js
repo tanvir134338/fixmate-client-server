@@ -19,17 +19,56 @@ export const auth = betterAuth({
 
   trustedOrigins: [process.env.CLIENT_URL],
 
+  // Email and Password Authentication
   emailAndPassword: {
     enabled: true,
   },
 
+  // Google OAuth Configuration
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    },
+  },
+
+  // Secure Account Linking
+  account: {
+    accountLinking: {
+      enabled: true,
+      disableImplicitLinking: true,
+      trustedProviders: ["google"],
+      updateUserInfoOnLink: false,
+    },
+  },
+
+  // User Role Configuration
   user: {
     additionalFields: {
       role: {
         type: "string",
         required: false,
         defaultValue: "customer",
-        input: false,
+        input: true,
+      },
+    },
+  },
+
+  // Validate user role before creating an account
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const allowedRole =
+            user.role === "technician" ? "technician" : "customer";
+
+          return {
+            data: {
+              ...user,
+              role: allowedRole,
+            },
+          };
+        },
       },
     },
   },
