@@ -1,6 +1,7 @@
 import "dotenv/config";
 
 import { betterAuth } from "better-auth";
+import { getOAuthState } from "better-auth/api";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 
@@ -58,9 +59,19 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async (user) => {
+        before: async (user, ctx) => {
+          let requestedRole = user.role;
+
+          // Get selected role from Google OAuth state
+          if (ctx.path === "/callback/:id") {
+            const oauthState = await getOAuthState();
+
+            requestedRole = oauthState?.role;
+          }
+
+          // Only customer and technician roles are allowed
           const allowedRole =
-            user.role === "technician" ? "technician" : "customer";
+            requestedRole === "technician" ? "technician" : "customer";
 
           return {
             data: {
