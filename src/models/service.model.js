@@ -5,6 +5,7 @@ const serviceSchema = new mongoose.Schema(
     technicianId: {
       type: String,
       required: true,
+      index: true,
     },
 
     title: {
@@ -16,17 +17,19 @@ const serviceSchema = new mongoose.Schema(
     description: {
       type: String,
       required: true,
+      trim: true,
     },
 
     category: {
       type: String,
       required: true,
+      trim: true,
     },
 
     price: {
       type: Number,
       required: true,
-      min: 0,
+      min: 1,
     },
 
     image: {
@@ -37,6 +40,7 @@ const serviceSchema = new mongoose.Schema(
     serviceArea: {
       type: String,
       required: true,
+      trim: true,
     },
 
     approvalStatus: {
@@ -54,6 +58,19 @@ const serviceSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+// Search and filtering indexes
+serviceSchema.index({
+  approvalStatus: 1,
+  isAvailable: 1,
+  category: 1,
+});
+
+serviceSchema.index({
+  title: "text",
+  description: "text",
+  category: "text",
+});
 
 const Service = mongoose.model("Service", serviceSchema);
 

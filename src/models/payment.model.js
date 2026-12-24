@@ -12,6 +12,7 @@ const paymentSchema = new mongoose.Schema(
     customerId: {
       type: String,
       required: true,
+      index: true,
     },
 
     amount: {
@@ -23,6 +24,7 @@ const paymentSchema = new mongoose.Schema(
     currency: {
       type: String,
       default: "usd",
+      lowercase: true,
     },
 
     paymentIntentId: {
@@ -41,11 +43,18 @@ const paymentSchema = new mongoose.Schema(
       enum: ["pending", "completed", "failed"],
       default: "pending",
     },
+
+    paidAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
   },
 );
+
+paymentSchema.index({ customerId: 1, createdAt: -1 });
 
 const Payment = mongoose.model("Payment", paymentSchema);
 

@@ -5,11 +5,13 @@ const bookingSchema = new mongoose.Schema(
     customerId: {
       type: String,
       required: true,
+      index: true,
     },
 
     technicianId: {
       type: String,
       required: true,
+      index: true,
     },
 
     serviceId: {
@@ -18,11 +20,23 @@ const bookingSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Service snapshot
     serviceTitle: {
       type: String,
       required: true,
     },
 
+    serviceCategory: {
+      type: String,
+      required: true,
+    },
+
+    serviceImage: {
+      type: String,
+      default: "",
+    },
+
+    // Customer snapshot
     customerName: {
       type: String,
       required: true,
@@ -43,6 +57,12 @@ const bookingSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Technician snapshot
+    technicianName: {
+      type: String,
+      required: true,
+    },
+
     preferredDate: {
       type: Date,
       required: true,
@@ -52,6 +72,7 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 20,
+      trim: true,
     },
 
     status: {
@@ -83,6 +104,11 @@ const bookingSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+// Booking search and dashboard indexes
+bookingSchema.index({ customerId: 1, createdAt: -1 });
+bookingSchema.index({ technicianId: 1, status: 1 });
+bookingSchema.index({ serviceId: 1, status: 1 });
 
 const Booking = mongoose.model("Booking", bookingSchema);
 
