@@ -14,6 +14,13 @@ const serviceSchema = new mongoose.Schema(
       trim: true,
     },
 
+    technicianEmail: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+
     title: {
       type: String,
       required: true,

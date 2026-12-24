@@ -45,6 +45,8 @@ const bookingSchema = new mongoose.Schema(
     customerEmail: {
       type: String,
       required: true,
+      trim: true,
+      lowercase: true,
     },
 
     phone: {
@@ -61,6 +63,13 @@ const bookingSchema = new mongoose.Schema(
     technicianName: {
       type: String,
       required: true,
+    },
+
+    technicianEmail: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
     },
 
     preferredDate: {

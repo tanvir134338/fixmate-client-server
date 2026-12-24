@@ -31,6 +31,7 @@ export const createService = async (req, res) => {
     const service = await Service.create({
       technicianId: req.user.id,
       technicianName: req.user.name,
+      technicianEmail: req.user.email,
       title: title.trim(),
       description: description.trim(),
       category: category.trim(),

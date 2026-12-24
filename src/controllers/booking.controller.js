@@ -83,17 +83,24 @@ export const createBooking = async (req, res) => {
     const booking = await Booking.create({
       customerId: req.user.id,
       technicianId: service.technicianId,
+
       serviceId: service._id,
       serviceTitle: service.title,
       serviceCategory: service.category,
       serviceImage: service.image,
+
       customerName: req.user.name,
       customerEmail: req.user.email,
+
       phone: phone.trim(),
       address: address.trim(),
+
       technicianName: service.technicianName,
+      technicianEmail: service.technicianEmail,
+
       preferredDate: bookingDate,
       problemDescription: problemDescription.trim(),
+
       status: "requested",
       paymentStatus: "unpaid",
       finalAmount: 0,

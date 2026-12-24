@@ -15,6 +15,36 @@ const paymentSchema = new mongoose.Schema(
       index: true,
     },
 
+    customerName: {
+      type: String,
+      required: true,
+    },
+
+    customerEmail: {
+      type: String,
+      required: true,
+    },
+
+    technicianId: {
+      type: String,
+      required: true,
+    },
+
+    technicianName: {
+      type: String,
+      required: true,
+    },
+
+    technicianEmail: {
+      type: String,
+      required: true,
+    },
+
+    serviceTitle: {
+      type: String,
+      required: true,
+    },
+
     amount: {
       type: Number,
       required: true,
@@ -27,26 +57,26 @@ const paymentSchema = new mongoose.Schema(
       lowercase: true,
     },
 
-    paymentIntentId: {
+    transactionId: {
       type: String,
-      default: "",
+      required: true,
     },
 
-    checkoutSessionId: {
+    stripeSessionId: {
       type: String,
       required: true,
       unique: true,
     },
 
-    status: {
+    paymentStatus: {
       type: String,
-      enum: ["pending", "completed", "failed"],
-      default: "pending",
+      enum: ["paid"],
+      default: "paid",
     },
 
     paidAt: {
       type: Date,
-      default: null,
+      required: true,
     },
   },
   {
@@ -54,7 +84,9 @@ const paymentSchema = new mongoose.Schema(
   },
 );
 
+// Payment query indexes
 paymentSchema.index({ customerId: 1, createdAt: -1 });
+paymentSchema.index({ technicianId: 1, createdAt: -1 });
 
 const Payment = mongoose.model("Payment", paymentSchema);
 
