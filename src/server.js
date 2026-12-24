@@ -5,6 +5,8 @@ import { toNodeHandler } from "better-auth/node";
 
 import connectDB from "./config/connectDB.js";
 import { auth } from "./config/auth.js";
+import serviceRoutes from "./routes/service.routes.js";
+import bookingRoutes from "./routes/booking.routes.js";
 
 dotenv.config();
 
@@ -24,6 +26,10 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 
 // Middleware
 app.use(express.json());
+
+// API Routes
+app.use("/api/services", serviceRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 // Test Route
 app.get("/", (req, res) => {

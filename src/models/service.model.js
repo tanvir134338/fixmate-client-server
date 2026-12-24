@@ -8,6 +8,12 @@ const serviceSchema = new mongoose.Schema(
       index: true,
     },
 
+    technicianName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
     title: {
       type: String,
       required: true,
