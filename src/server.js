@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import connectDB from "./config/connectDB.js";
 
 dotenv.config();
 
@@ -18,9 +19,15 @@ app.get("/", (req, res) => {
   });
 });
 
-// Server
-const PORT = process.env.PORT || 5000;
+// Start server
+const startServer = async () => {
+  await connectDB();
 
-app.listen(PORT, () => {
-  console.log(`FixMate server running on port ${PORT}`);
-});
+  const PORT = process.env.PORT || 5000;
+
+  app.listen(PORT, () => {
+    console.log(`FixMate server running on port ${PORT}`);
+  });
+};
+
+startServer();
