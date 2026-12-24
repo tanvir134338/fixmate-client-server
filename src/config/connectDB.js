@@ -2,9 +2,12 @@ import mongoose from "mongoose";
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGODB_URI, {
+      dbName: "fixmate_db",
+    });
 
     console.log("MongoDB connected successfully!");
+    console.log("Database: fixmate_db");
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
     process.exit(1);
