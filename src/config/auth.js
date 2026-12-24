@@ -20,6 +20,15 @@ export const auth = betterAuth({
 
   trustedOrigins: [process.env.CLIENT_URL],
 
+  // Cross-site Cookie Configuration
+  advanced: {
+    defaultCookieAttributes: {
+      sameSite: "none",
+      secure: true,
+      httpOnly: true,
+    },
+  },
+
   // Email and Password Authentication
   emailAndPassword: {
     enabled: true,
