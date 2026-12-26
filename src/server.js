@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import mongoose from "mongoose";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 
 import connectDB from "./config/connectDB.js";
@@ -30,7 +31,7 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 // Middleware
 app.use(express.json());
 
-// Admin Password Setup
+// Admin Password Setup (One-Time)
 app.post(
   "/api/admin/set-password",
   verifyToken,
@@ -39,6 +40,7 @@ app.post(
     try {
       const { newPassword } = req.body;
 
+      // Validate Password
       if (
         typeof newPassword !== "string" ||
         newPassword.length < 8 ||
@@ -50,6 +52,23 @@ app.post(
         });
       }
 
+      // Check whether Admin already has a password
+      const existingAccount = await mongoose.connection.db
+        .collection("account")
+        .findOne({
+          userId: req.user.id,
+          providerId: "credential",
+          password: { $exists: true, $ne: null },
+        });
+
+      if (existingAccount) {
+        return res.status(409).json({
+          success: false,
+          message: "Admin password has already been set.",
+        });
+      }
+
+      // Set Admin Password
       await auth.api.setPassword({
         body: {
           newPassword,
