@@ -83,6 +83,14 @@ app.post(
     } catch (error) {
       console.error("Admin password setup failed:", error.message);
 
+      // Handle existing password error
+      if (error.message?.toLowerCase().includes("already has a password")) {
+        return res.status(409).json({
+          success: false,
+          message: "Admin password has already been set.",
+        });
+      }
+
       return res.status(400).json({
         success: false,
         message: "Unable to set password.",
