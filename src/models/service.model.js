@@ -45,6 +45,18 @@ const serviceSchema = new mongoose.Schema(
       min: 1,
     },
 
+    estimatedDuration: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    serviceMode: {
+      type: String,
+      enum: ["Home Visit", "Shop Drop-off"],
+      required: true,
+    },
+
     image: {
       type: String,
       default: "",

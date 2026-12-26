@@ -4,16 +4,31 @@ import Service from "../models/service.model.js";
 // Create a new service
 export const createService = async (req, res) => {
   try {
-    const { title, description, category, price, image, serviceArea } =
-      req.body;
+    const {
+      title,
+      description,
+      category,
+      price,
+      estimatedDuration,
+      serviceMode,
+      image,
+      serviceArea,
+    } = req.body;
 
     if (
-      !title?.trim() ||
-      !description?.trim() ||
-      !category?.trim() ||
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof description !== "string" ||
+      !description.trim() ||
+      typeof category !== "string" ||
+      !category.trim() ||
       price === undefined ||
       price === null ||
-      !serviceArea?.trim()
+      typeof estimatedDuration !== "string" ||
+      !estimatedDuration.trim() ||
+      !["Home Visit", "Shop Drop-off"].includes(serviceMode) ||
+      typeof serviceArea !== "string" ||
+      !serviceArea.trim()
     ) {
       return res.status(400).json({
         success: false,
@@ -36,6 +51,8 @@ export const createService = async (req, res) => {
       description: description.trim(),
       category: category.trim(),
       price: Number(price),
+      estimatedDuration: estimatedDuration.trim(),
+      serviceMode,
       image: image || "",
       serviceArea: serviceArea.trim(),
       approvalStatus: "pending",
@@ -60,7 +77,7 @@ export const createService = async (req, res) => {
 // Get all approved and available services
 export const getAllServices = async (req, res) => {
   try {
-    const { search, category, sort } = req.query;
+    const { search, category, serviceMode, sort } = req.query;
 
     const filter = {
       approvalStatus: "approved",
@@ -71,10 +88,17 @@ export const getAllServices = async (req, res) => {
       filter.category = category;
     }
 
+    if (serviceMode && ["Home Visit", "Shop Drop-off"].includes(serviceMode)) {
+      filter.serviceMode = serviceMode;
+    }
+
     if (search?.trim()) {
-      filter.$text = {
-        $search: search.trim(),
-      };
+      const searchRegex = new RegExp(
+        search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i",
+      );
+
+      filter.$or = [{ title: searchRegex }, { category: searchRegex }];
     }
 
     let sortOption = { createdAt: -1 };
@@ -102,7 +126,7 @@ export const getAllServices = async (req, res) => {
   }
 };
 
-// Get a single service by ID
+// Get a single approved service by ID
 export const getServiceById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -141,6 +165,28 @@ export const getServiceById = async (req, res) => {
   }
 };
 
+// Get technician's own services
+export const getMyServices = async (req, res) => {
+  try {
+    const services = await Service.find({
+      technicianId: req.user.id,
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      total: services.length,
+      data: services,
+    });
+  } catch (error) {
+    console.error("Get my services error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch your services.",
+    });
+  }
+};
+
 // Update technician's own service
 export const updateService = async (req, res) => {
   try {
@@ -158,6 +204,8 @@ export const updateService = async (req, res) => {
       description,
       category,
       price,
+      estimatedDuration,
+      serviceMode,
       image,
       serviceArea,
       isAvailable,
@@ -213,6 +261,26 @@ export const updateService = async (req, res) => {
         });
       }
       service.price = Number(price);
+    }
+
+    if (estimatedDuration !== undefined) {
+      if (typeof estimatedDuration !== "string" || !estimatedDuration.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid estimated duration.",
+        });
+      }
+      service.estimatedDuration = estimatedDuration.trim();
+    }
+
+    if (serviceMode !== undefined) {
+      if (!["Home Visit", "Shop Drop-off"].includes(serviceMode)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid service mode.",
+        });
+      }
+      service.serviceMode = serviceMode;
     }
 
     if (image !== undefined) service.image = image;
@@ -291,6 +359,40 @@ export const deleteService = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to delete service.",
+    });
+  }
+};
+
+// Admin gets all services with optional approval filter
+export const getAllServicesForAdmin = async (req, res) => {
+  try {
+    const { approvalStatus } = req.query;
+
+    const filter = {};
+
+    if (
+      approvalStatus &&
+      ["pending", "approved", "rejected"].includes(approvalStatus)
+    ) {
+      filter.approvalStatus = approvalStatus;
+    }
+
+    const services = await Service.find(filter).sort({
+      approvalStatus: 1,
+      createdAt: -1,
+    });
+
+    return res.status(200).json({
+      success: true,
+      total: services.length,
+      data: services,
+    });
+  } catch (error) {
+    console.error("Get admin services error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch services.",
     });
   }
 };
