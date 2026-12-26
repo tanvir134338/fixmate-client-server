@@ -1,10 +1,12 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { toNodeHandler } from "better-auth/node";
+import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 
 import connectDB from "./config/connectDB.js";
 import { auth } from "./config/auth.js";
+
+import { verifyToken, verifyAdmin } from "./middleware/auth.middleware.js";
 
 import serviceRoutes from "./routes/service.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
@@ -23,11 +25,52 @@ app.use(
 );
 
 // BetterAuth Route
-// Must be before express.json()
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
 // Middleware
 app.use(express.json());
+
+// Admin Password Setup
+app.post(
+  "/api/admin/set-password",
+  verifyToken,
+  verifyAdmin,
+  async (req, res) => {
+    try {
+      const { newPassword } = req.body;
+
+      if (
+        typeof newPassword !== "string" ||
+        newPassword.length < 8 ||
+        newPassword.length > 128
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Password must be between 8 and 128 characters.",
+        });
+      }
+
+      await auth.api.setPassword({
+        body: {
+          newPassword,
+        },
+        headers: fromNodeHeaders(req.headers),
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Admin password set successfully.",
+      });
+    } catch (error) {
+      console.error("Admin password setup failed:", error.message);
+
+      return res.status(400).json({
+        success: false,
+        message: "Unable to set password.",
+      });
+    }
+  },
+);
 
 // API Routes
 app.use("/api/services", serviceRoutes);
