@@ -39,10 +39,10 @@ const serviceSchema = new mongoose.Schema(
       trim: true,
     },
 
-    price: {
+    basePrice: {
       type: Number,
       required: true,
-      min: 1,
+      min: 0.01,
     },
 
     estimatedDuration: {

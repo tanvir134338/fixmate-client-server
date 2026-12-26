@@ -12,6 +12,7 @@ import { verifyToken, verifyAdmin } from "./middleware/auth.middleware.js";
 import serviceRoutes from "./routes/service.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
 
 dotenv.config();
 
@@ -83,7 +84,6 @@ app.post(
     } catch (error) {
       console.error("Admin password setup failed:", error.message);
 
-      // Handle existing password error
       if (error.message?.toLowerCase().includes("already has a password")) {
         return res.status(409).json({
           success: false,
@@ -103,6 +103,7 @@ app.post(
 app.use("/api/services", serviceRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/upload/image", uploadRoutes);
 
 // Test Route
 app.get("/", (req, res) => {

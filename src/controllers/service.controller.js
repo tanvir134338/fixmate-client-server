@@ -8,13 +8,14 @@ export const createService = async (req, res) => {
       title,
       description,
       category,
-      price,
+      basePrice,
       estimatedDuration,
       serviceMode,
       image,
       serviceArea,
     } = req.body;
 
+    // Validate required fields
     if (
       typeof title !== "string" ||
       !title.trim() ||
@@ -22,8 +23,8 @@ export const createService = async (req, res) => {
       !description.trim() ||
       typeof category !== "string" ||
       !category.trim() ||
-      price === undefined ||
-      price === null ||
+      basePrice === undefined ||
+      basePrice === null ||
       typeof estimatedDuration !== "string" ||
       !estimatedDuration.trim() ||
       !["Home Visit", "Shop Drop-off"].includes(serviceMode) ||
@@ -36,13 +37,15 @@ export const createService = async (req, res) => {
       });
     }
 
-    if (!Number.isFinite(Number(price)) || Number(price) < 1) {
+    // Validate base price
+    if (!Number.isFinite(Number(basePrice)) || Number(basePrice) <= 0) {
       return res.status(400).json({
         success: false,
-        message: "Price must be greater than zero.",
+        message: "Base price must be greater than zero.",
       });
     }
 
+    // Create service
     const service = await Service.create({
       technicianId: req.user.id,
       technicianName: req.user.name,
@@ -50,7 +53,7 @@ export const createService = async (req, res) => {
       title: title.trim(),
       description: description.trim(),
       category: category.trim(),
-      price: Number(price),
+      basePrice: Number(basePrice),
       estimatedDuration: estimatedDuration.trim(),
       serviceMode,
       image: image || "",
@@ -104,9 +107,9 @@ export const getAllServices = async (req, res) => {
     let sortOption = { createdAt: -1 };
 
     if (sort === "price-low") {
-      sortOption = { price: 1 };
+      sortOption = { basePrice: 1 };
     } else if (sort === "price-high") {
-      sortOption = { price: -1 };
+      sortOption = { basePrice: -1 };
     }
 
     const services = await Service.find(filter).sort(sortOption);
@@ -203,7 +206,7 @@ export const updateService = async (req, res) => {
       title,
       description,
       category,
-      price,
+      basePrice,
       estimatedDuration,
       serviceMode,
       image,
@@ -223,6 +226,9 @@ export const updateService = async (req, res) => {
       });
     }
 
+    // Track whether actual service information changes
+    let serviceDetailsChanged = false;
+
     if (title !== undefined) {
       if (typeof title !== "string" || !title.trim()) {
         return res.status(400).json({
@@ -230,7 +236,11 @@ export const updateService = async (req, res) => {
           message: "Invalid service title.",
         });
       }
-      service.title = title.trim();
+
+      if (service.title !== title.trim()) {
+        service.title = title.trim();
+        serviceDetailsChanged = true;
+      }
     }
 
     if (description !== undefined) {
@@ -240,7 +250,11 @@ export const updateService = async (req, res) => {
           message: "Invalid description.",
         });
       }
-      service.description = description.trim();
+
+      if (service.description !== description.trim()) {
+        service.description = description.trim();
+        serviceDetailsChanged = true;
+      }
     }
 
     if (category !== undefined) {
@@ -250,17 +264,25 @@ export const updateService = async (req, res) => {
           message: "Invalid category.",
         });
       }
-      service.category = category.trim();
+
+      if (service.category !== category.trim()) {
+        service.category = category.trim();
+        serviceDetailsChanged = true;
+      }
     }
 
-    if (price !== undefined) {
-      if (!Number.isFinite(Number(price)) || Number(price) < 1) {
+    if (basePrice !== undefined) {
+      if (!Number.isFinite(Number(basePrice)) || Number(basePrice) <= 0) {
         return res.status(400).json({
           success: false,
-          message: "Price must be greater than zero.",
+          message: "Base price must be greater than zero.",
         });
       }
-      service.price = Number(price);
+
+      if (service.basePrice !== Number(basePrice)) {
+        service.basePrice = Number(basePrice);
+        serviceDetailsChanged = true;
+      }
     }
 
     if (estimatedDuration !== undefined) {
@@ -270,7 +292,11 @@ export const updateService = async (req, res) => {
           message: "Invalid estimated duration.",
         });
       }
-      service.estimatedDuration = estimatedDuration.trim();
+
+      if (service.estimatedDuration !== estimatedDuration.trim()) {
+        service.estimatedDuration = estimatedDuration.trim();
+        serviceDetailsChanged = true;
+      }
     }
 
     if (serviceMode !== undefined) {
@@ -280,10 +306,26 @@ export const updateService = async (req, res) => {
           message: "Invalid service mode.",
         });
       }
-      service.serviceMode = serviceMode;
+
+      if (service.serviceMode !== serviceMode) {
+        service.serviceMode = serviceMode;
+        serviceDetailsChanged = true;
+      }
     }
 
-    if (image !== undefined) service.image = image;
+    if (image !== undefined) {
+      if (typeof image !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid service image.",
+        });
+      }
+
+      if (service.image !== image) {
+        service.image = image;
+        serviceDetailsChanged = true;
+      }
+    }
 
     if (serviceArea !== undefined) {
       if (typeof serviceArea !== "string" || !serviceArea.trim()) {
@@ -292,9 +334,14 @@ export const updateService = async (req, res) => {
           message: "Invalid service area.",
         });
       }
-      service.serviceArea = serviceArea.trim();
+
+      if (service.serviceArea !== serviceArea.trim()) {
+        service.serviceArea = serviceArea.trim();
+        serviceDetailsChanged = true;
+      }
     }
 
+    // Availability change does not require admin approval
     if (isAvailable !== undefined) {
       if (typeof isAvailable !== "boolean") {
         return res.status(400).json({
@@ -302,17 +349,22 @@ export const updateService = async (req, res) => {
           message: "Invalid availability value.",
         });
       }
+
       service.isAvailable = isAvailable;
     }
 
-    // Editing a service requires admin approval again
-    service.approvalStatus = "pending";
+    // Only actual service detail changes require re-approval
+    if (serviceDetailsChanged) {
+      service.approvalStatus = "pending";
+    }
 
     await service.save();
 
     return res.status(200).json({
       success: true,
-      message: "Service updated and submitted for approval.",
+      message: serviceDetailsChanged
+        ? "Service updated and submitted for approval."
+        : "Service updated successfully.",
       data: service,
     });
   } catch (error) {
